@@ -1,0 +1,155 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  USER
+}
+
+enum MainGroup {
+  B2B
+  B2C
+}
+
+enum LeadStatus {
+  PENDING
+  CALL_NOT_RECEIVED
+  SWITCH_OFF
+  BUSY
+  INTERESTED
+  NOT_INTERESTED
+  WRONG_NUMBER
+}
+
+model User {
+  id           String     @id @default(cuid())
+  name         String
+  email        String     @unique
+  passwordHash String
+  role         UserRole   @default(USER)
+  mainGroup    MainGroup?
+  isActive     Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  leadAssignments LeadAssignment[]
+  fetchBatches    FetchBatch[]
+  importBatches   LeadImportBatch[]
+  auditLogs       AuditLog[]
+}
+
+model ProductGroup {
+  id         String    @id @default(cuid())
+  name       String
+  mainGroup  MainGroup
+  isActive   Boolean   @default(true)
+  batchSize  Int       @default(10)
+  dailyLimit Int       @default(100)
+  totalFetchLimit Int  @default(0)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  leads         Lead[]
+  importBatches LeadImportBatch[]
+  fetchBatches  FetchBatch[]
+
+  @@unique([mainGroup, name])
+  @@index([mainGroup, isActive])
+}
+
+model LeadImportBatch {
+  id            String    @id @default(cuid())
+  fileName      String
+  mainGroup     MainGroup
+  productGroupId String
+  uploadedById  String
+  totalRows     Int       @default(0)
+  validRows     Int       @default(0)
+  invalidRows   Int       @default(0)
+  duplicateRows Int       @default(0)
+  createdAt     DateTime  @default(now())
+
+  productGroup ProductGroup @relation(fields: [productGroupId], references: [id])
+  uploadedBy   User         @relation(fields: [uploadedById], references: [id])
+  leads        Lead[]
+
+  @@index([productGroupId])
+}
+
+model Lead {
+  id             String    @id @default(cuid())
+  mainGroup      MainGroup
+  productGroupId String
+  importBatchId  String?
+  name           String?
+  phone          String?
+  email          String?
+  state          String?
+  source         String?
+  customFields   Json      @default("{}")
+  isDeleted      Boolean   @default(false)
+  deletedAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  productGroup ProductGroup     @relation(fields: [productGroupId], references: [id])
+  importBatch  LeadImportBatch? @relation(fields: [importBatchId], references: [id])
+  assignment   LeadAssignment?
+
+  @@index([productGroupId, isDeleted])
+  @@index([mainGroup, isDeleted])
+}
+
+model FetchBatch {
+  id             String   @id @default(cuid())
+  userId         String
+  productGroupId String
+  batchSize      Int
+  createdAt      DateTime @default(now())
+
+  user         User             @relation(fields: [userId], references: [id])
+  productGroup ProductGroup     @relation(fields: [productGroupId], references: [id])
+  assignments  LeadAssignment[]
+
+  @@index([userId, productGroupId, createdAt])
+}
+
+model LeadAssignment {
+  id           String     @id @default(cuid())
+  leadId       String     @unique
+  userId       String
+  fetchBatchId String
+  status       LeadStatus @default(PENDING)
+  isRead       Boolean    @default(false)
+  readAt       DateTime?
+  assignedAt   DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  lead       Lead       @relation(fields: [leadId], references: [id])
+  user       User       @relation(fields: [userId], references: [id])
+  fetchBatch FetchBatch @relation(fields: [fetchBatchId], references: [id])
+
+  @@index([userId, isRead])
+  @@index([userId, status])
+  @@index([fetchBatchId])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String?
+  details    Json?
+  createdAt  DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id])
+
+  @@index([entityType, entityId])
+}
