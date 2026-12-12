@@ -10,6 +10,12 @@ import { errorHandler, notFoundHandler } from './middleware/error.middleware.js'
 export function createApp() {
   const app = express();
 
+  // Railway terminates HTTPS at its proxy; trust its forwarded protocol so
+  // express-session can set Secure cookies for production requests.
+  if (env.NODE_ENV === 'production') {
+    app.set('trust proxy', 1);
+  }
+
   app.use(
     cors({
       origin: env.FRONTEND_URL,
