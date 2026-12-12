@@ -11,7 +11,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { useAuth } from '@/context/AuthContext';
 import type { UserRecord } from '@/types/crm';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const API_URL = import.meta.env.VITE_API_URL || '/api';
 
 export function AdminHRPage() {
   const { refreshUser } = useAuth();

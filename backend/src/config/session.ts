@@ -5,13 +5,16 @@ import { env } from './env.js';
 
 const PgSessionStore = connectPgSimple(session);
 
-const pgPool = new pg.Pool({
+export const sessionPool = new pg.Pool({
   connectionString: env.DATABASE_URL,
+  max: 5,
+  connectionTimeoutMillis: 10_000,
+  idleTimeoutMillis: 30_000,
 });
 
 export const sessionMiddleware = session({
   store: new PgSessionStore({
-    pool: pgPool,
+    pool: sessionPool,
     tableName: 'user_sessions',
     createTableIfMissing: true,
   }),

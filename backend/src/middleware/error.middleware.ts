@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import multer from 'multer';
+import { env } from '../config/env.js';
 
 export function notFoundHandler(req: Request, res: Response) {
   res.status(404).json({
@@ -25,6 +26,6 @@ export function errorHandler(err: Error, _req: Request, res: Response, _next: Ne
   console.error('Unhandled error:', err);
   res.status(500).json({
     ok: false,
-    message: err.message || 'Internal server error',
+    message: env.NODE_ENV === 'production' ? 'Internal server error.' : err.message || 'Internal server error',
   });
 }

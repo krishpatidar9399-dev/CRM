@@ -10,7 +10,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { LEAD_STATUSES } from '@/types/crm';
 import type { LeadStatus, MainGroup } from '@/types/crm';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const API_URL = import.meta.env.VITE_API_URL || '/api';
 const STATUS_TO_ENUM: Record<LeadStatus, string> = {
   Pending: 'PENDING',
   'Call Not Received': 'CALL_NOT_RECEIVED',

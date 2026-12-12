@@ -1,6 +1,6 @@
 import { useState, FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ShieldCheck, Lock, UserRound, AlertCircle, ArrowRight } from 'lucide-react';
+import { ShieldCheck, Lock, UserRound, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { useAuth } from '@/context/AuthContext';
 
 export function LoginPage() {
-  const { login, logout } = useAuth();
+  const { login } = useAuth();
   const navigate = useNavigate();
 
   const [identifier, setIdentifier] = useState('');
@@ -106,61 +106,6 @@ export function LoginPage() {
           </CardContent>
         </Card>
 
-        {import.meta.env.DEV && <Card className="border-dashed bg-slate-50/70">
-          <CardContent className="p-4">
-            <p className="text-xs font-medium text-slate-600 mb-3">
-              Direct Access (ID/Password bypassed in local dev):
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <button
-                type="button"
-                onClick={async () => {
-                  setError(null);
-                  setLoading(true);
-                  try {
-                    const admin = await login('admin@crm.local', 'Admin@123');
-                    if (admin.role !== 'ADMIN') {
-                      await logout();
-                      setError('The seeded admin account is not configured as ADMIN. Run npm run seed in the backend folder, then try again.');
-                      return;
-                    }
-                    navigate('/admin', { replace: true });
-                  } catch (err) {
-                    setError(err instanceof Error ? err.message : 'Could not sign in as admin.');
-                  } finally {
-                    setLoading(false);
-                  }
-                }}
-                className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-800 hover:bg-slate-100 transition-colors"
-              >
-                <span>Admin Demo</span>
-                <ArrowRight className="h-3.5 w-3.5 text-slate-400" />
-              </button>
-              <button
-                type="button"
-                onClick={async () => {
-                  await login('b2b@crm.local', 'User@123');
-                  navigate('/user/my-leads', { replace: true });
-                }}
-                className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-800 hover:bg-slate-100 transition-colors"
-              >
-                <span>B2B User</span>
-                <ArrowRight className="h-3.5 w-3.5 text-slate-400" />
-              </button>
-              <button
-                type="button"
-                onClick={async () => {
-                  await login('b2c@crm.local', 'User@123');
-                  navigate('/user/my-leads', { replace: true });
-                }}
-                className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-800 hover:bg-slate-100 transition-colors"
-              >
-                <span>B2C User</span>
-                <ArrowRight className="h-3.5 w-3.5 text-slate-400" />
-              </button>
-            </div>
-          </CardContent>
-        </Card>}
       </div>
     </div>
   );

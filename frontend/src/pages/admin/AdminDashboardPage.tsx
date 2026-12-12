@@ -1,41 +1,74 @@
-import { Users, UserCheck, Database, Inbox, CheckCircle2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Users, UserCheck, Database, Inbox, CheckCircle2, AlertCircle } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { DemoBanner } from '@/components/DemoBanner';
-import { DEMO_PRODUCT_GROUPS, DEMO_USERS } from '@/data/demoData';
+
+const API_URL = import.meta.env.VITE_API_URL || '/api';
+
+interface DashboardGroup {
+  id: string;
+  name: string;
+  mainGroup: 'B2B' | 'B2C';
+  totalLeads: number;
+  availableLeads: number;
+}
+
+interface DashboardSection {
+  mainGroup: 'B2B' | 'B2C';
+  usersCount: number;
+  productGroups: DashboardGroup[];
+}
+
+interface AdminDashboardData {
+  totalUsers: number;
+  activeUsers: number;
+  totalLeads: number;
+  availableLeads: number;
+  assignedLeads: number;
+  sections: DashboardSection[];
+}
 
 export function AdminDashboardPage() {
-  const totalUsers = DEMO_USERS.length;
-  const activeUsers = DEMO_USERS.filter((u) => u.isActive).length;
+  const [data, setData] = useState<AdminDashboardData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const totalLeads = DEMO_PRODUCT_GROUPS.reduce((sum, pg) => sum + pg.totalLeads, 0);
-  const availableLeads = DEMO_PRODUCT_GROUPS.reduce((sum, pg) => sum + pg.availableLeads, 0);
-  const assignedLeads = totalLeads - availableLeads;
+  useEffect(() => {
+    let active = true;
+    fetch(`${API_URL}/admin/dashboard`, { credentials: 'include' })
+      .then(async (res) => {
+        const body = await res.json().catch(() => null);
+        if (!res.ok || !body?.dashboard) throw new Error(body?.message || 'Could not load dashboard data.');
+        return body.dashboard as AdminDashboardData;
+      })
+      .then((dashboard) => { if (active) setData(dashboard); })
+      .catch((err) => { if (active) setError(err instanceof Error ? err.message : 'Could not load dashboard data.'); })
+      .finally(() => { if (active) setLoading(false); });
 
-  const b2bGroups = DEMO_PRODUCT_GROUPS.filter((pg) => pg.mainGroup === 'B2B');
-  const b2cGroups = DEMO_PRODUCT_GROUPS.filter((pg) => pg.mainGroup === 'B2C');
-
-  const b2bUsersCount = DEMO_USERS.filter((u) => u.mainGroup === 'B2B').length;
-  const b2cUsersCount = DEMO_USERS.filter((u) => u.mainGroup === 'B2C').length;
+    return () => { active = false; };
+  }, []);
 
   const summaryCards = [
-    { label: 'Total Users', value: totalUsers, icon: Users },
-    { label: 'Active Users', value: activeUsers, icon: UserCheck },
-    { label: 'Total Leads', value: totalLeads.toLocaleString(), icon: Database },
-    { label: 'Available Leads', value: availableLeads.toLocaleString(), icon: Inbox },
-    { label: 'Assigned Leads', value: assignedLeads.toLocaleString(), icon: CheckCircle2 },
+    { label: 'Total Users', value: data?.totalUsers ?? 0, icon: Users },
+    { label: 'Active Users', value: data?.activeUsers ?? 0, icon: UserCheck },
+    { label: 'Total Leads', value: data?.totalLeads ?? 0, icon: Database },
+    { label: 'Available Leads', value: data?.availableLeads ?? 0, icon: Inbox },
+    { label: 'Assigned Leads', value: data?.assignedLeads ?? 0, icon: CheckCircle2 },
   ];
 
   return (
     <div>
       <div className="mb-6">
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">Admin Dashboard</h1>
-        <p className="text-sm text-slate-500">
-          Overview of users, lead inventory, and B2B / B2C group activity.
-        </p>
+        <p className="text-sm text-slate-500">Live overview of users, lead inventory, and B2B / B2C activity.</p>
       </div>
 
-      <DemoBanner />
+      {error && (
+        <div className="mb-5 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5 mb-8">
         {summaryCards.map((item) => {
@@ -43,13 +76,11 @@ export function AdminDashboardPage() {
           return (
             <Card key={item.label}>
               <CardHeader className="flex flex-row items-center justify-between pb-2">
-                <CardTitle className="text-xs font-medium text-slate-500 uppercase tracking-wider">
-                  {item.label}
-                </CardTitle>
+                <CardTitle className="text-xs font-medium text-slate-500 uppercase tracking-wider">{item.label}</CardTitle>
                 <Icon className="h-4 w-4 text-slate-400" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-slate-900">{item.value}</div>
+                <div className="text-2xl font-bold text-slate-900">{loading ? '—' : item.value.toLocaleString()}</div>
               </CardContent>
             </Card>
           );
@@ -57,58 +88,50 @@ export function AdminDashboardPage() {
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {[
-          { title: 'B2B Overview', badge: 'B2B', usersCount: b2bUsersCount, groups: b2bGroups },
-          { title: 'B2C Overview', badge: 'B2C', usersCount: b2cUsersCount, groups: b2cGroups },
-        ].map((section) => {
-          const groupTotal = section.groups.reduce((s, g) => s + g.totalLeads, 0);
-          const groupAvail = section.groups.reduce((s, g) => s + g.availableLeads, 0);
+        {(data?.sections ?? []).map((section) => {
+          const groupTotal = section.productGroups.reduce((sum, group) => sum + group.totalLeads, 0);
+          const groupAvailable = section.productGroups.reduce((sum, group) => sum + group.availableLeads, 0);
           return (
-            <Card key={section.badge}>
+            <Card key={section.mainGroup}>
               <CardHeader className="flex flex-row items-center justify-between">
                 <div>
-                  <CardTitle>{section.title}</CardTitle>
+                  <CardTitle>{section.mainGroup} Overview</CardTitle>
                   <p className="mt-1 text-xs text-slate-500">
-                    {section.usersCount} users · {section.groups.length} product groups
+                    {section.usersCount} users · {section.productGroups.length} product groups
                   </p>
                 </div>
-                <Badge variant="secondary">{section.badge}</Badge>
+                <Badge variant="secondary">{section.mainGroup}</Badge>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-3 gap-3 rounded-lg bg-slate-50 p-3 text-center">
                   <div>
                     <p className="text-xs text-slate-500">Total Leads</p>
-                    <p className="text-base font-semibold text-slate-900">
-                      {groupTotal.toLocaleString()}
-                    </p>
+                    <p className="text-base font-semibold text-slate-900">{loading ? '—' : groupTotal.toLocaleString()}</p>
                   </div>
                   <div>
                     <p className="text-xs text-slate-500">Available</p>
-                    <p className="text-base font-semibold text-emerald-700">
-                      {groupAvail.toLocaleString()}
-                    </p>
+                    <p className="text-base font-semibold text-emerald-700">{loading ? '—' : groupAvailable.toLocaleString()}</p>
                   </div>
                   <div>
                     <p className="text-xs text-slate-500">Assigned</p>
                     <p className="text-base font-semibold text-slate-700">
-                      {(groupTotal - groupAvail).toLocaleString()}
+                      {loading ? '—' : (groupTotal - groupAvailable).toLocaleString()}
                     </p>
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  {section.groups.map((pg) => (
-                    <div
-                      key={pg.id}
-                      className="flex items-center justify-between rounded-lg border border-slate-100 px-3 py-2 text-sm"
-                    >
-                      <span className="font-medium text-slate-800">{pg.name}</span>
-                      <span className="text-xs text-slate-500">
-                        {pg.availableLeads.toLocaleString()} / {pg.totalLeads.toLocaleString()} available
-                      </span>
-                    </div>
-                  ))}
-                </div>
+                {section.productGroups.length > 0 ? (
+                  <div className="space-y-2">
+                    {section.productGroups.map((group) => (
+                      <div key={group.id} className="flex items-center justify-between rounded-lg border border-slate-100 px-3 py-2 text-sm">
+                        <span className="font-medium text-slate-800">{group.name}</span>
+                        <span className="text-xs text-slate-500">
+                          {group.availableLeads.toLocaleString()} / {group.totalLeads.toLocaleString()} available
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : !loading && <p className="text-sm text-slate-500">No product groups configured.</p>}
               </CardContent>
             </Card>
           );

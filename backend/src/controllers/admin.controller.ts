@@ -2,7 +2,6 @@ import { Request, Response, NextFunction } from 'express';
 import type { Prisma } from '@prisma/client';
 import argon2 from 'argon2';
 import { prisma } from '../config/prisma.js';
-import { sendDatabasePending } from '../services/pendingDatabase.service.js';
 import { analyzeLeadImportFile, type LeadImportColumnMapping } from '../services/leadImport.service.js';
 import { STATUS_ENUM_TO_LABEL, STATUS_LABEL_TO_ENUM } from '../validators/user.validator.js';
 
@@ -20,8 +19,58 @@ function getColumnMapping(body: Record<string, unknown>): LeadImportColumnMappin
   };
 }
 
-export function getAdminDashboard(_req: Request, res: Response) {
-  sendDatabasePending(res, 'Admin dashboard summary');
+export async function getAdminDashboard(_req: Request, res: Response, next: NextFunction) {
+  try {
+    const [totalUsers, activeUsers, groups, usersByMainGroup] = await Promise.all([
+      prisma.user.count({ where: { role: 'USER' } }),
+      prisma.user.count({ where: { role: 'USER', isActive: true } }),
+      prisma.productGroup.findMany({
+        orderBy: [{ mainGroup: 'asc' }, { name: 'asc' }],
+        include: { _count: { select: { leads: { where: { isDeleted: false } } } } },
+      }),
+      prisma.user.groupBy({
+        by: ['mainGroup'],
+        where: { role: 'USER' },
+        _count: { _all: true },
+      }),
+    ]);
+
+    const productGroups = await Promise.all(groups.map(async (group) => {
+      const availableLeads = await prisma.lead.count({
+        where: { productGroupId: group.id, isDeleted: false, assignment: null },
+      });
+      return {
+        id: group.id,
+        name: group.name,
+        mainGroup: group.mainGroup,
+        totalLeads: group._count.leads,
+        availableLeads,
+      };
+    }));
+
+    const sections = (['B2B', 'B2C'] as const).map((mainGroup) => ({
+      mainGroup,
+      usersCount: usersByMainGroup.find((entry) => entry.mainGroup === mainGroup)?._count._all ?? 0,
+      productGroups: productGroups.filter((group) => group.mainGroup === mainGroup),
+    }));
+
+    const totalLeads = productGroups.reduce((sum, group) => sum + group.totalLeads, 0);
+    const availableLeads = productGroups.reduce((sum, group) => sum + group.availableLeads, 0);
+
+    res.json({
+      ok: true,
+      dashboard: {
+        totalUsers,
+        activeUsers,
+        totalLeads,
+        availableLeads,
+        assignedLeads: totalLeads - availableLeads,
+        sections,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
 }
 
 export async function listUsers(_req: Request, res: Response, next: NextFunction) {

@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Dialog } from '@/components/ui/dialog';
 import type { MainGroup, ProductGroupRecord } from '@/types/crm';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const API_URL = import.meta.env.VITE_API_URL || '/api';
 
 export function AdminProductGroupsPage() {
   const [groups, setGroups] = useState<ProductGroupRecord[]>([]);

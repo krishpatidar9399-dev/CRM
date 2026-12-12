@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { LEAD_STATUSES, type LeadStatus } from '@/types/crm';
 import { cn } from '@/utils/cn';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const API_URL = import.meta.env.VITE_API_URL || '/api';
 
 function phoneLink(phone: string) {
   return `tel:${phone.replace(/[^\d+]/g, '')}`;
