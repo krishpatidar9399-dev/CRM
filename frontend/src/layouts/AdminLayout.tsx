@@ -13,6 +13,7 @@ import {
   Menu,
   X,
   ShieldCheck,
+  PhoneCall,
 } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import { useAuth } from '@/context/AuthContext';
@@ -26,6 +27,7 @@ const adminNavItems = [
   { to: '/admin/fetching-limits', label: 'Fetching Limits', icon: SlidersHorizontal },
   { to: '/admin/hr', label: 'HR', icon: BriefcaseBusiness },
   { to: '/admin/mis', label: 'MIS Report', icon: BarChart3 },
+  { to: '/admin/auto-dialer', label: 'Auto Dialer', icon: PhoneCall },
 ];
 
 export function AdminLayout() {

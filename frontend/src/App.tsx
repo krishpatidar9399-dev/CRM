@@ -10,6 +10,7 @@ import { AdminLeadInventoryPage } from '@/pages/admin/AdminLeadInventoryPage';
 import { AdminFetchingLimitsPage } from '@/pages/admin/AdminFetchingLimitsPage';
 import { AdminHRPage } from '@/pages/admin/AdminHRPage';
 import { AdminMISPage } from '@/pages/admin/AdminMISPage';
+import { AdminAutoDialerPage } from '@/pages/admin/AdminAutoDialerPage';
 import { UserLayout } from '@/layouts/UserLayout';
 import { UserDashboardPage } from '@/pages/user/UserDashboardPage';
 import { UserAddLeadsPage } from '@/pages/user/UserAddLeadsPage';
@@ -33,6 +34,7 @@ export function App() {
               <Route path="fetching-limits" element={<AdminFetchingLimitsPage />} />
               <Route path="hr" element={<AdminHRPage />} />
               <Route path="mis" element={<AdminMISPage />} />
+              <Route path="auto-dialer" element={<AdminAutoDialerPage />} />
             </Route>
           </Route>
 
